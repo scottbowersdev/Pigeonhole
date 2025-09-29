@@ -175,7 +175,10 @@
     <div class="flex flex-wrap justify-center mt-4">
 
         @foreach($category_tots as $id => $total) 
-        @php $category = App\Models\Category::find($id); @endphp
+        @php 
+        $category = App\Models\Category::find($id); 
+        $percentage = $month['income'] > 0 ? ($total / $month['income']) * 100 : 0;
+        @endphp
         <div class="w-full sm:w-1/2 md:w-1/4 lg:w-1/5 mx-2 mb-4">
             <div class="flex h-full border rounded-lg shadow p-8 flex-col text-center {{ $category->css_classes() }}">
                 <div class="mb-3">
@@ -185,6 +188,9 @@
                     <p class="mb-2 text-2xl font-extrabold">
                         &pound;{{ number_format($total, 2) }}
                     </p>
+                    <p class="text-sm">
+                    {{ number_format($percentage, 1) }}%
+                </p>
                 </div>
             </div>
         </div>
