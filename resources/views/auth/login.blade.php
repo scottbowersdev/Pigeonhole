@@ -44,19 +44,19 @@
             <div class="flex items-center justify-between">
               <label class="flex items-center">
                 <input type="checkbox" class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"/>
-                <span class="ml-2 text-sm text-gray-600">Remember me</span>
+                <span class="ml-2 text-sm text-gray-600 dark:text-gray-300">Remember me</span>
               </label>
-              <a href="/forgot-password" class="text-sm text-indigo-600 hover:text-indigo-500">Forgot password?</a>
+              <a href="/forgot-password" class="text-sm ui-text-link">Forgot password?</a>
             </div>
       
-            <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg transition-colors">
+            <x-button type="submit" class="w-full">
               Sign In
-            </button>
+            </x-button>
           </form>
       
-          <div class="mt-6 text-center text-sm text-gray-600">
+          <div class="mt-6 text-center text-sm text-gray-600 dark:text-gray-300">
             Don't have an account? 
-            <a href="/register" class="text-indigo-600 hover:text-indigo-500 font-medium">Sign up</a>
+            <a href="/register" class="ui-text-link">Sign up</a>
           </div>
         </div>
       </div>

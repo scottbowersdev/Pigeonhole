@@ -15,6 +15,13 @@ class Month extends Model
 
     protected $fillable = ['user_id', 'month', 'year', 'income'];
 
+    protected function casts(): array
+    {
+        return [
+            'income' => 'decimal:2',
+        ];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

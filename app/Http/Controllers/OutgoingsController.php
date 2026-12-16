@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\OutgoingRequest;
 use App\Models\Category;
 use App\Models\Month;
 use App\Models\Outgoing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\DB;
 
 class OutgoingsController extends Controller
 {
@@ -15,80 +16,86 @@ class OutgoingsController extends Controller
 
     public function create(Month $month)
     {
-
-        Gate::define('access', function ($user, $month) {
-            return $month->user->is($user);
-        });
-
-        Gate::authorize('access', $month);
-
-        return view('outgoings.create', [
+        $data = [
             'month' => $month,
             'categories' => Category::where('user_id', Auth::id())->get()
-        ]);
+        ];
+
+        if (request()->expectsJson()) {
+            return response()->json([
+                'title' => 'Add outgoing',
+                'html' => view('outgoings.form', $data)->render(),
+            ]);
+        }
+
+        return view('outgoings.create', $data);
     }
 
     public function show() {}
 
-    public function store($id)
+    public function store(OutgoingRequest $request, Month $month)
     {
-        request()->validate([
-            'day' => ['required', 'numeric', 'min:1', 'max:31'],
-            'title' => ['required'],
-            'cost' => ['required', 'numeric', 'min:0.01']
-        ]);
+        $attributes = $request->validated();
 
-        $outgoing = Outgoing::create([
-            'month_id' => $id,
-            'recurring' => 0,
-            'day' => request('day'),
-            'title' => request('title'),
-            'cost' => request('cost'),
-            'paid' => 0
-        ]);
+        DB::transaction(function () use ($month, $attributes) {
+            $outgoing = $month->outgoings()->create([
+                'recurring' => 0,
+                'day' => $attributes['day'],
+                'title' => $attributes['title'],
+                'cost' => $attributes['cost'],
+                'paid' => 0,
+            ]);
+            $outgoing->categories()->sync(empty($attributes['category']) ? [] : [$attributes['category']]);
+        });
 
-        if(request('category') != null) {
-            $outgoing->categories()->attach(request('category'));
+        $message = 'Your outgoing has been added successfully.';
+        if ($request->expectsJson()) {
+            $request->session()->flash('success', $message);
+            return response()->json(['redirect' => route('months.show', $month)]);
         }
 
-        return redirect('/month/' . $id)->withSuccess('Your outgoing has been added successfully.');
+        return redirect()->route('months.show', $month)->withSuccess($message);
     }
 
     public function edit(Outgoing $outgoing)
     {
-        return view('outgoings.edit', [
+        $outgoing->load('categories');
+        $data = [
             'outgoing' => $outgoing,
             'month' => $outgoing->month, 
             'categories' => Category::where('user_id', Auth::id())->get()
-        ]);
-    }
+        ];
 
-    public function update(Outgoing $outgoing)
-    {
-        // Validate
-        request()->validate([
-            'day' => ['required', 'numeric', 'min:1', 'max:31'],
-            'title' => ['required'],
-            'cost' => ['required', 'numeric', 'min:0.01']
-        ]);
-
-        // Authorise
-
-        // Update
-        $month = $outgoing->month;
-        $outgoing->update([
-            'day' => request('day'),
-            'title' => request('title'),
-            'cost' => request('cost'),
-        ]);
-
-        if(request('category') != null) {
-            $outgoing->categories()->detach();
-            $outgoing->categories()->attach(request('category'));
+        if (request()->expectsJson()) {
+            return response()->json([
+                'title' => 'Edit outgoing',
+                'html' => view('outgoings.form', $data)->render(),
+            ]);
         }
 
-        // Redirect
-        return redirect('/month/' . $month->id)->withSuccess('Your outgoing has been updated successfully.');
+        return view('outgoings.edit', $data);
+    }
+
+    public function update(OutgoingRequest $request, Outgoing $outgoing)
+    {
+        $attributes = $request->validated();
+        $month = $outgoing->month;
+        DB::transaction(function () use ($outgoing, $attributes) {
+            $outgoing->update([
+                'day' => $attributes['day'],
+                'title' => $attributes['title'],
+                'cost' => $attributes['cost'],
+            ]);
+            $outgoing->categories()->sync(empty($attributes['category']) ? [] : [$attributes['category']]);
+        });
+
+        $message = 'Your outgoing has been updated successfully.';
+        if ($request->expectsJson()) {
+            $request->session()->flash('success', $message);
+            return response()->json(['redirect' => route('months.show', $month)]);
+        }
+
+        return redirect()->route('months.show', $month)->withSuccess($message);
     }
 
     public function destroy(Outgoing $outgoing)
@@ -115,17 +122,15 @@ class OutgoingsController extends Controller
         return redirect('/month/' . $month->id)->withSuccess('Your outgoing has been deleted successfully.');
     }
 
-    public function paid(Outgoing $outgoing)
+    public function paid(Request $request, Outgoing $outgoing)
     {
-        // Authorise
-
-        // Delete
+        $attributes = $request->validate(['paid' => ['sometimes', 'required', 'boolean']]);
         $month = $outgoing->month;
         $outgoing->update([
-            'paid' => ($outgoing->paid == 1 ? 0 : 1)
+            'paid' => array_key_exists('paid', $attributes) ? (bool) $attributes['paid'] : !$outgoing->paid,
         ]);
 
-        // Redirect
-        return redirect('/month/' . $month->id)->withSuccess('Your outgoing has been marked as ' . ($outgoing->paid == 1 ? 'paid' : 'unpaid') . '.');
+        return redirect()->route('months.show', $month)
+            ->withSuccess('Your outgoing has been marked as ' . ($outgoing->paid ? 'paid' : 'unpaid') . '.');
     }
 }

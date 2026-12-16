@@ -14,6 +14,15 @@ class Outgoing extends Model
 
     protected $fillable = ['user_id', 'month_id', 'recurring', 'day', 'title', 'cost', 'paid'];
 
+    protected function casts(): array
+    {
+        return [
+            'cost' => 'decimal:2',
+            'recurring' => 'boolean',
+            'paid' => 'boolean',
+        ];
+    }
+
     public function month()
     {
         return $this->belongsTo(Month::class);

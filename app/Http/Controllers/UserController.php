@@ -28,7 +28,15 @@ class UserController extends Controller
 
         // Update monthly for all future months
         if($monthly_income_current != $attributes['monthly_income']) {
-            $user->months()->where('year', '>=', date('Y'))->where('month', '>', date('n'))->update([
+            $currentYear = (int) date('Y');
+            $currentMonth = (int) date('n');
+            $user->months()->where(function ($query) use ($currentYear, $currentMonth) {
+                $query->where('year', '>', $currentYear)
+                    ->orWhere(function ($query) use ($currentYear, $currentMonth) {
+                        $query->where('year', $currentYear)
+                            ->where('month', '>=', $currentMonth);
+                    });
+            })->update([
                 'income' => $attributes['monthly_income'],
             ]);
         }

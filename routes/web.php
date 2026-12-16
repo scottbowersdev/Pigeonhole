@@ -33,134 +33,156 @@ Route::get('/', function () {
             })
             ->orderBy('year', 'asc')
             ->orderBy('month', 'asc')
-            ->with('outgoings')
+            ->with('outgoings.categories')
             ->get()
     ]);
-})->middleware('auth');
+})->middleware('auth')->name('dashboard');
 
 // Months
 Route::get('/month/{month}', function (Month $month) {
+    $month->load('outgoings.categories');
+    $months = Month::where('user_id', Auth::id())
+        ->orderBy('year')->orderBy('month')->orderBy('id')
+        ->get(['id', 'month', 'year']);
+    $monthIndex = $months->search(fn (Month $candidate) => $candidate->id === $month->id);
+
     return view('outgoings.index', [
         'month' => $month,
+        'months' => $months,
+        'previousMonth' => $months->get($monthIndex - 1),
+        'nextMonth' => $months->get($monthIndex + 1),
     ]);
 })
     ->middleware('auth')
-    ->can('access', 'month');
+    ->can('access', 'month')
+    ->name('months.show');
 
 Route::patch('/month/{month}', [MonthController::class, 'update'])
     ->middleware('auth')
-    ->can('access', 'month');
+    ->can('access', 'month')
+    ->name('months.update');
 
 //Categories
 Route::get('/categories', [CategoryController::class, 'index'])
-    ->middleware('auth');
+    ->middleware('auth')
+    ->name('categories.index');
 
 Route::get('/categories/new', [CategoryController::class, 'create'])
-    ->middleware('auth');
+    ->middleware('auth')
+    ->name('categories.create');
 
 Route::post('/categories', [CategoryController::class, 'store'])
-    ->middleware('auth');
+    ->middleware('auth')
+    ->name('categories.store');
 
 Route::get('/categories/edit/{category}', [CategoryController::class, 'edit'])
     ->middleware('auth')
-    ->can('access', 'category');
+    ->can('access', 'category')
+    ->name('categories.edit');
 
 Route::patch('/categories/{category}', [CategoryController::class, 'update'])
     ->middleware('auth')
-    ->can('access', 'category');
+    ->can('access', 'category')
+    ->name('categories.update');
 
 Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])
     ->middleware('auth')
-    ->can('access', 'category');
-
-Route::get('/categories/delete/{category}', [CategoryController::class, 'delete'])
-    ->middleware('auth')
-    ->can('access', 'category');
+    ->can('access', 'category')
+    ->name('categories.destroy');
 
 //Outgoings
 Route::get('/month/{month}/new-outgoing', [OutgoingsController::class, 'create'])
-    ->middleware('auth');
+    ->middleware('auth')
+    ->can('access', 'month')
+    ->name('outgoings.create');
 
-Route::post('/outgoings/{id}', [OutgoingsController::class, 'store'])
-    ->middleware('auth');
+Route::post('/month/{month}/outgoings', [OutgoingsController::class, 'store'])
+    ->middleware('auth')
+    ->can('access', 'month')
+    ->name('outgoings.store');
 
 Route::get('/outgoings/edit/{outgoing}', [OutgoingsController::class, 'edit'])
     ->middleware('auth')
-    ->can('access', 'outgoing');
+    ->can('access', 'outgoing')
+    ->name('outgoings.edit');
 
 Route::patch('/outgoings/{outgoing}', [OutgoingsController::class, 'update'])
     ->middleware('auth')
-    ->can('access', 'outgoing');
+    ->can('access', 'outgoing')
+    ->name('outgoings.update');
 
 Route::delete('/outgoings/{outgoing}', [OutgoingsController::class, 'destroy'])
     ->middleware('auth')
-    ->can('access', 'outgoing');
+    ->can('access', 'outgoing')
+    ->name('outgoings.destroy');
 
-Route::get('/outgoings/delete/{outgoing}', [OutgoingsController::class, 'delete'])
+Route::patch('/outgoings/{outgoing}/paid', [OutgoingsController::class, 'paid'])
     ->middleware('auth')
-    ->can('access', 'outgoing');
-
-Route::get('/outgoings/paid/{outgoing}', [OutgoingsController::class, 'paid'])
-    ->middleware('auth')
-    ->can('access', 'outgoing');
+    ->can('access', 'outgoing')
+    ->name('outgoings.paid');
 
 
 // Wishlist
 Route::get('/wishlist', [WishlistController::class, 'index'])
-    ->middleware('auth');
+    ->middleware('auth')
+    ->name('wishlist.index');
 
 Route::get('/wishlist/new', [WishlistController::class, 'create'])
-    ->middleware('auth');
+    ->middleware('auth')
+    ->name('wishlist.create');
 
 Route::post('/wishlist', [WishlistController::class, 'store'])
-    ->middleware('auth');
+    ->middleware('auth')
+    ->name('wishlist.store');
 
 Route::get('/wishlist/edit/{wishlist}', [WishlistController::class, 'edit'])
     ->middleware('auth')
-    ->can('access', 'wishlist');
+    ->can('access', 'wishlist')
+    ->name('wishlist.edit');
 
 Route::patch('/wishlist/{wishlist}', [WishlistController::class, 'update'])
     ->middleware('auth')
-    ->can('access', 'wishlist');
+    ->can('access', 'wishlist')
+    ->name('wishlist.update');
 
 Route::delete('/wishlist/{wishlist}', [WishlistController::class, 'destroy'])
     ->middleware('auth')
-    ->can('access', 'wishlist');
+    ->can('access', 'wishlist')
+    ->name('wishlist.destroy');
 
-Route::get('/wishlist/delete/{wishlist}', [WishlistController::class, 'delete'])
+Route::patch('/wishlist/{wishlist}/purchased', [WishlistController::class, 'paid'])
     ->middleware('auth')
-    ->can('access', 'wishlist');
-
-Route::get('/wishlist/paid/{wishlist}', [WishlistController::class, 'paid'])
-    ->middleware('auth')
-    ->can('access', 'wishlist');
+    ->can('access', 'wishlist')
+    ->name('wishlist.purchased');
 
 
 // Recurring Outgoings
 Route::get('/recurring-outgoings', [OutgoingsRecurringController::class, 'index'])
-    ->middleware('auth');
+    ->middleware('auth')
+    ->name('recurring-outgoings.index');
 
 Route::get('/recurring-outgoings/new', [OutgoingsRecurringController::class, 'create'])
-    ->middleware('auth');
+    ->middleware('auth')
+    ->name('recurring-outgoings.create');
 
 Route::post('/recurring-outgoings', [OutgoingsRecurringController::class, 'store'])
-    ->middleware('auth');
+    ->middleware('auth')
+    ->name('recurring-outgoings.store');
 
 Route::get('/recurring-outgoings/edit/{outgoingsRecurring}', [OutgoingsRecurringController::class, 'edit'])
     ->middleware('auth')
-    ->can('access', 'outgoingsRecurring');
+    ->can('access', 'outgoingsRecurring')
+    ->name('recurring-outgoings.edit');
 
 Route::patch('/recurring-outgoings/{outgoingsRecurring}', [OutgoingsRecurringController::class, 'update'])
     ->middleware('auth')
-    ->can('access', 'outgoingsRecurring');
+    ->can('access', 'outgoingsRecurring')
+    ->name('recurring-outgoings.update');
 
 Route::delete('/recurring-outgoings/{outgoingsRecurring}', [OutgoingsRecurringController::class, 'destroy'])
     ->middleware('auth')
-    ->can('access', 'outgoingsRecurring');
-
-Route::get('/recurring-outgoings/delete/{outgoingsRecurring}', [OutgoingsRecurringController::class, 'delete'])
-    ->middleware('auth')
-    ->can('access', 'outgoingsRecurring');
+    ->can('access', 'outgoingsRecurring')
+    ->name('recurring-outgoings.destroy');
 
 // Auth
 Route::get('/register', [RegisteredUserController::class, 'create'])->middleware('guest');
@@ -174,7 +196,7 @@ Route::post('/forgot-password', [ForgotPasswordController::class, 'store'])->mid
 Route::get('/reset-password/{token}', [ForgotPasswordController::class, 'view'])->middleware('guest')->name('password.reset');
 Route::patch('/reset-password', [ForgotPasswordController::class, 'update'])->middleware('guest')->name('password.update');
 
-Route::get('/logout', [SessionController::class, 'destroy'])->middleware('auth');
+Route::post('/logout', [SessionController::class, 'destroy'])->middleware('auth')->name('logout');
 
 // Profile
 Route::get('/profile', [UserController::class, 'index'])->middleware('auth');

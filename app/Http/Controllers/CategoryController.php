@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CategoryRequest;
 use App\Models\Category;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class CategoryController extends Controller
@@ -18,49 +18,48 @@ class CategoryController extends Controller
 
     public function create()
     {
+        if (request()->expectsJson()) {
+            return response()->json(['title' => 'Add category', 'html' => view('category.form')->render()]);
+        }
+
         return view('category.create');
     }
 
-    public function store()
+    public function store(CategoryRequest $request)
     {
-        request()->validate([
-            'name' => ['required'],
-            'color' => ['required']
-        ]);
+        Category::create([...$request->validated(), 'user_id' => Auth::id()]);
+        $message = 'Your category has been added successfully.';
+        if ($request->expectsJson()) {
+            $request->session()->flash('success', $message);
+            return response()->json(['redirect' => route('categories.index')]);
+        }
 
-        Category::create([
-            'user_id' => Auth::id(),
-            'name' => request('name'),
-            'color' => request('color'),
-        ]);
-        return redirect('/categories')->withSuccess('Your category has been added successfully.');
+        return redirect()->route('categories.index')->withSuccess($message);
     }
 
     public function show() {}
 
     public function edit(Category $category)
     {
+        if (request()->expectsJson()) {
+            return response()->json(['title' => 'Edit category', 'html' => view('category.form', ['category' => $category])->render()]);
+        }
+
         return view('category.edit', [
             'category' => $category
         ]);
     }
 
-    public function update(Category $category)
+    public function update(CategoryRequest $request, Category $category)
     {
-        // Validate
-        request()->validate([
-            'name' => ['required'],
-            'color' => ['required']
-        ]);
+        $category->update($request->validated());
+        $message = 'Your category has been updated successfully.';
+        if ($request->expectsJson()) {
+            $request->session()->flash('success', $message);
+            return response()->json(['redirect' => route('categories.index')]);
+        }
 
-        // Update
-        $category->update([
-            'name' => request('name'),
-            'color' => request('color'),
-        ]);
-
-        // Redirect
-        return redirect('/categories')->withSuccess('Your category has been updated successfully.');
+        return redirect()->route('categories.index')->withSuccess($message);
     }
 
     public function destroy(Category $category)

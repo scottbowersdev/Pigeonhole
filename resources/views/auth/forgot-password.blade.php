@@ -32,13 +32,13 @@
                 </x-form.field>
             </div>
                         
-            <button class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg transition-colors">
+            <x-button type="submit" class="w-full">
               Submit
-            </button>
+            </x-button>
           </form>
       
           <div class="mt-6 text-center text-sm text-gray-600">
-            <a href="/login" class="text-indigo-600 hover:text-indigo-500 font-medium">Back to Log In</a>
+            <a href="/login" class="ui-text-link">Back to Log In</a>
           </div>
         </div>
       </div>

@@ -17,6 +17,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //Model::preventLazyLoading();
+        if (app()->isLocal()) {
+            Model::preventLazyLoading();
+        }
     }
 }

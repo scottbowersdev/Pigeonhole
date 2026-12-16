@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full bg-gray-100 dark:bg-slate-900">
+<html lang="en" class="h-full">
 
 <head>
     <meta charset="UTF-8">
@@ -13,45 +13,64 @@
     <title>{{ $meta_title }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/moment@2/moment.min.js"></script>
 </head>
 
-<body class="h-full">
+<body class="h-full ui-app">
+    <a href="#main-content" class="ui-skip-link">Skip to content</a>
 
     <div class="min-h-full">
-        <nav class="fixed bottom-0 left-0 z-50 w-full h-16 border-t bg-gray-900 border-gray-800">
-            <div class="grid h-full max-w-lg grid-cols-6 mx-auto font-xs">
-                <x-nav href="/" :active="request()->is('/')">Dashboard</x-nav>
-                <x-nav href="/wishlist" :active="request()->is('wishlist')">Wishlist</x-nav>
-                <x-nav href="/recurring-outgoings" :active="request()->is('recurring-outgoings')">Recurring</x-nav>
-                <x-nav href="/categories" :active="request()->is('categories')">Categories</x-nav>
-                @auth
-                    <x-nav href="/profile" :active="request()->is('profile')">Profile</x-nav>
-
-                    <x-nav href="/logout" :active="request()->is('logout')">Logout</x-nav>
-                @endauth
+        <nav class="ui-navigation" aria-label="Main navigation">
+            <a href="{{ route('dashboard') }}" class="ui-brand"><x-logo class="h-8 w-8" /><span>Pigeonhole</span></a>
+            <x-nav :href="route('dashboard')" icon="home" :active="request()->is('/') || request()->is('month/*') || request()->is('outgoings/*')"><span class="lg:hidden">Home</span><span class="hidden lg:inline">Dashboard</span></x-nav>
+            <x-nav :href="route('wishlist.index')" icon="heart" :active="request()->is('wishlist*')">Wishlist</x-nav>
+            <x-nav :href="route('recurring-outgoings.index')" icon="repeat" :active="request()->is('recurring-outgoings*')">Recurring</x-nav>
+            <div class="hidden lg:contents">
+                <x-nav :href="route('categories.index')" icon="tag" :active="request()->is('categories*')">Categories</x-nav>
+                <x-nav href="/profile" icon="user" :active="request()->is('profile')">Profile</x-nav>
+                <button type="button" class="ui-nav-link" data-appearance aria-pressed="false"><x-icon name="sun" /><span>Dark mode</span></button>
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="ui-nav-link w-full"><x-icon name="logout" /><span>Log out</span></button>
+                </form>
             </div>
+            <button type="button" class="ui-nav-link lg:hidden {{ request()->is('categories*', 'profile') ? 'is-active' : '' }}"
+                data-open-dialog="more-dialog" aria-haspopup="dialog"><x-icon name="more" /><span>More</span></button>
         </nav>
 
-        <header class="bg-white dark:bg-slate-950 shadow">
-            <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 flex justify-between">
-                <h1
-                    class="flex items-center gap-2 text-2xl sm:text-3xl font-bold tracking-tight text-gray-900 dark:text-gray-100">
-                    <a href="/" class="shrink-0 mr-2">
-                        <x-logo class="h-8 w-8" />
-                    </a>
-                    <span>{{ $page_title }}</span>
-                </h1>
-                <div>{{ $buttons }}</div>
+        <div class="ui-main-shell">
+        <header class="ui-app-header">
+            <div class="ui-page-header">
+                @isset($heading)
+                    {{ $heading }}
+                @else
+                    <h1 class="ui-page-title">{{ $page_title }}</h1>
+                @endisset
+                @if(trim((string) $buttons) !== '')<div class="ui-page-actions">{{ $buttons }}</div>@endif
             </div>
         </header>
-        <main class="pb-20">
-            <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <main id="main-content" tabindex="-1">
+            <div class="ui-page-content">
                 {{ $slot }}
             </div>
         </main>
+        </div>
     </div>
-
+    <dialog id="more-dialog" class="ui-dialog ui-sheet" aria-labelledby="more-title">
+        <div class="flex items-center justify-between mb-4">
+            <h2 id="more-title" class="text-xl font-semibold">More</h2>
+            <x-icon-button icon="close" label="Close more navigation" data-close-dialog autofocus />
+        </div>
+        <div class="grid gap-2">
+            <x-button :href="route('categories.index')" variant="ghost" icon="tag">Categories</x-button>
+            <x-button href="/profile" variant="ghost" icon="user">Profile</x-button>
+            <x-button variant="ghost" icon="sun" data-appearance aria-pressed="false">Dark mode</x-button>
+            <form method="POST" action="{{ route('logout') }}">
+                @csrf
+                <x-button type="submit" variant="ghost" icon="logout">Log out</x-button>
+            </form>
+        </div>
+    </dialog>
+    <x-confirm-dialog />
 </body>
 
 </html>

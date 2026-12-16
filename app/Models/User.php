@@ -96,7 +96,7 @@ class User extends Authenticatable
                     'user_id' => Auth::id(),
                     'month' => $thisMonth->format('n'),
                     'year'  => $thisMonth->format('Y'),
-                    'income' => User::find(1)->monthly_income
+                    'income' => $this->monthly_income
                 ]);
 
                 // Get recurring and populate

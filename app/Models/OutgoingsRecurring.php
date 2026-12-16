@@ -15,6 +15,13 @@ class OutgoingsRecurring extends Model
     protected $table = 'outgoings_recurring';
     protected $fillable = ['user_id', 'day', 'title', 'cost'];
 
+    protected function casts(): array
+    {
+        return [
+            'cost' => 'decimal:2',
+        ];
+    }
+
     public function categories()
     {
         return $this->belongsToMany(Category::class, foreignPivotKey: 'outgoings_recurring_id');
